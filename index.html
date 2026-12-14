@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Control de Visitantes - Ajisen</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --ajisen-red: #C8102E;
+      --ajisen-red-dark: #9B0B22;
+      --ajisen-black: #181818;
+      --ajisen-cream: #FAF6F0;
+    }
+
+    body {
+      background-color: var(--ajisen-cream);
+      font-family: 'Noto Sans JP', 'Segoe UI', sans-serif;
+      color: var(--ajisen-black);
+      min-height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .card-ajisen {
+      background: #FFFFFF;
+      border: none;
+      border-top: 4px solid var(--ajisen-red);
+      border-radius: 14px;
+      box-shadow: 0 6px 20px rgba(24, 24, 24, 0.07);
+    }
+
+    .btn-ajisen {
+      background-color: var(--ajisen-red);
+      border-color: var(--ajisen-red);
+      color: #fff;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      min-height: 44px;
+    }
+
+    .btn-ajisen:hover, .btn-ajisen:focus {
+      background-color: var(--ajisen-red-dark);
+      border-color: var(--ajisen-red-dark);
+      color: #fff;
+    }
+
+    .btn-ajisen:disabled {
+      background-color: #d97a89;
+      border-color: #d97a89;
+    }
+
+    .btn-ajisen-dark {
+      background-color: var(--ajisen-black);
+      color: #fff;
+      font-weight: 600;
+      border: none;
+      min-height: 42px;
+    }
+
+    .btn-ajisen-dark:hover {
+      background-color: #333333;
+      color: #fff;
+    }
+
+    .logo-login {
+      max-height: 82px;
+      width: auto;
+      margin-bottom: 10px;
+    }
+
+    .logo-navbar {
+      max-height: 42px;
+      width: auto;
+    }
+
+    .navbar-ajisen {
+      background-color: var(--ajisen-black);
+      color: #fff;
+      border-radius: 12px;
+      padding: 12px 16px;
+      border-bottom: 3px solid var(--ajisen-red);
+    }
+
+    .nav-pills-ajisen .nav-link {
+      color: var(--ajisen-black);
+      background-color: #ffffff;
+      border: 1px solid #dee2e6;
+      font-weight: 700;
+      border-radius: 10px;
+      padding: 10px 16px;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-pills-ajisen .nav-link.active {
+      background-color: var(--ajisen-red);
+      border-color: var(--ajisen-red);
+      color: #ffffff;
+    }
+
+    .kpi-card {
+      background: #fff;
+      border-radius: 12px;
+      border-left: 5px solid var(--ajisen-red);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.05);
+    }
+
+    .kpi-card.dark-accent {
+      border-left-color: var(--ajisen-black);
+    }
+
+    .kpi-number {
+      font-size: 2.3rem;
+      font-weight: 900;
+      color: var(--ajisen-red);
+      line-height: 1.1;
+    }
+
+    .table-ajisen thead {
+      background-color: var(--ajisen-black);
+      color: #fff;
+    }
+
+    .table-ajisen th, .table-ajisen td {
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    .badge-sede {
+      background-color: var(--ajisen-red);
+      color: #fff;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+    }
+
+    .badge-editado {
+      background-color: #fff3cd;
+      color: #664d03;
+      border: 1px solid #ffda6a;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+    }
+
+    .badge-activo {
+      background-color: #e9ecef;
+      color: #495057;
+      font-weight: 500;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 576px) {
+      .container {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+      .kpi-number {
+        font-size: 2rem;
+      }
+      .btn-accion-mobile {
+        padding: 6px 10px;
+        font-size: 0.8rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container py-3 py-md-4">
+
+    <!-- MÓDULO 1: INICIO DE SESIÓN -->
+    <div id="vista-login" class="row justify-content-center mt-3 mt-md-4">
+      <div class="col-12 col-sm-10 col-md-6 col-lg-4">
+        <div class="card card-ajisen p-4">
+          <div class="text-center mb-3">
+            <img id="img-logo-login" src="" alt="Logo Ajisen" class="logo-login hidden">
+            <h4 class="fw-bold mb-1">Control de Visitantes</h4>
+            <p class="text-muted small mb-0">Ingresa tus credenciales de sede</p>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Usuario</label>
+            <input type="text" id="login-user" class="form-control form-control-lg" placeholder="Ej. Usaquen, Chapinero, ThAjisen" onkeydown="if(event.key==='Enter') iniciarSesion()">
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Contraseña</label>
+            <input type="password" id="login-pass" class="form-control form-control-lg" placeholder="••••••••" onkeydown="if(event.key==='Enter') iniciarSesion()">
+          </div>
+
+          <button id="btn-login" class="btn btn-ajisen w-100 py-2" onclick="iniciarSesion()">Ingresar</button>
+          <div id="login-error" class="alert alert-danger py-2 px-3 small text-center mt-3 hidden"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BARRA SUPERIOR DE SESIÓN -->
+    <div id="navbar-sesion" class="navbar-ajisen d-flex justify-content-between align-items-center gap-2 mb-3 mb-md-4 hidden">
+      <div class="d-flex align-items-center gap-2 gap-md-3 min-w-0">
+        <img id="img-logo-nav" src="" alt="Logo Ajisen" class="logo-navbar bg-white rounded p-1 flex-shrink-0 hidden">
+        <div class="text-truncate">
+          <h6 class="mb-0 fw-bold text-truncate" id="titulo-bienvenida">Bienvenido</h6>
+          <small class="text-light opacity-75 d-block text-truncate" id="subtitulo-sede"></small>
+        </div>
+      </div>
+      <button class="btn btn-outline-light btn-sm flex-shrink-0" onclick="cerrarSesion()">Cerrar Sesión</button>
+    </div>
+
+    <!-- MÓDULO 2: OPERADOR (USAQUÉN / CHAPINERO) -->
+    <div id="vista-operador" class="hidden">
+
+      <!-- Pestañas Operador -->
+      <ul class="nav nav-pills nav-pills-ajisen row g-2 mb-3 mb-md-4" role="tablist">
+        <li class="nav-item col-6" role="presentation">
+          <button class="nav-link active w-100" id="tab-op-hoy-btn" type="button" onclick="cambiarTabOperador('hoy')">
+            Registro Hoy
+          </button>
+        </li>
+        <li class="nav-item col-6" role="presentation">
+          <button class="nav-link w-100" id="tab-op-historial-btn" type="button" onclick="cambiarTabOperador('historial')">
+            Historial por Fecha
+          </button>
+        </li>
+      </ul>
+
+      <!-- TAB 1: REGISTRO DEL DÍA ACTUAL -->
+      <div id="op-panel-hoy">
+        <div class="row g-3 g-md-4">
+          <div class="col-12 col-lg-4">
+            <div class="card card-ajisen p-3 p-md-4">
+              <h5 class="fw-bold mb-3">Registrar Visitantes</h5>
+
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Número de Comensales</label>
+                <input type="number" id="input-comensales" class="form-control form-control-lg text-center fw-bold fs-2" min="1" value="1">
+              </div>
+
+              <div id="selector-sede-operador" class="mb-3 hidden">
+                <label class="form-label fw-semibold">Sede</label>
+                <select id="select-sede-op" class="form-select form-select-lg">
+                  <option value="Usaquén">Usaquén</option>
+                  <option value="Chapinero">Chapinero</option>
+                </select>
+              </div>
+
+              <button id="btn-guardar" class="btn btn-ajisen btn-lg w-100 mt-1" onclick="guardarVisitantes()">
+                + Registrar Ingreso
+              </button>
+              <small class="text-muted mt-2 d-block text-center">Fecha y hora de Bogotá automáticas.</small>
+            </div>
+          </div>
+
+          <div class="col-12 col-lg-8">
+            <div class="row g-2 g-md-3 mb-3">
+              <div class="col-6">
+                <div class="kpi-card p-3 text-center h-100">
+                  <span class="text-muted small fw-bold text-uppercase">Comensales Hoy</span>
+                  <div class="kpi-number mt-1" id="op-total-hoy">0</div>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="kpi-card dark-accent p-3 text-center h-100">
+                  <span class="text-muted small fw-bold text-uppercase">Total Histórico</span>
+                  <div class="kpi-number text-dark mt-1" id="op-total-historico">0</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card card-ajisen p-3 p-md-4">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Registros de Hoy (<span id="op-fecha-hoy-label">-</span>)</h6>
+              </div>
+              <div class="table-responsive" style="max-height: 340px;">
+                <table class="table table-sm table-hover table-ajisen mb-0">
+                  <thead>
+                    <tr>
+                      <th>Hora</th>
+                      <th>Comensales</th>
+                      <th>Estado</th>
+                      <th class="text-end">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabla-operador-hoy"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: HISTORIAL FILTRADO POR FECHAS (SOLO SEDE DEL OPERADOR) -->
+      <div id="op-panel-historial" class="hidden">
+        <div class="card card-ajisen p-3 p-md-4 mb-3 mb-md-4">
+          <h6 class="fw-bold mb-3">Filtrar Historial de la Sede (<span id="op-sede-historial-label">-</span>)</h6>
+          <div class="row g-2 g-md-3 align-items-end">
+            <div class="col-6 col-md-4">
+              <label class="form-label small fw-bold mb-1">Fecha Inicio</label>
+              <input type="date" id="op-fecha-inicio" class="form-control" onchange="renderizarHistorialOperador()">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small fw-bold mb-1">Fecha Fin</label>
+              <input type="date" id="op-fecha-fin" class="form-control" onchange="renderizarHistorialOperador()">
+            </div>
+            <div class="col-12 col-md-4 text-center text-md-end">
+              <span class="text-muted small fw-bold text-uppercase d-block">Total en Rango</span>
+              <span class="fs-3 fw-bold text-danger" id="op-rango-total">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card card-ajisen p-3 p-md-4 mb-3 mb-md-4">
+          <h6 class="fw-bold mb-3">Visitantes por Fecha</h6>
+          <div style="position: relative; height: 260px; width: 100%;">
+            <canvas id="graficaOperador"></canvas>
+          </div>
+        </div>
+
+        <div class="card card-ajisen p-3 p-md-4">
+          <h6 class="fw-bold mb-3">Detalle del Rango</h6>
+          <div class="table-responsive" style="max-height: 300px;">
+            <table class="table table-sm table-hover table-ajisen mb-0">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Hora</th>
+                  <th>Comensales</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody id="tabla-operador-historial"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- MÓDULO 3: ADMINISTRADOR / SUPERVISOR -->
+    <div id="vista-admin" class="hidden">
+      <div class="card card-ajisen p-3 p-md-4 mb-3 mb-md-4">
+        <div class="row g-2 g-md-3 align-items-end">
+          <div class="col-12 col-sm-6 col-lg-3">
+            <label class="form-label small fw-bold mb-1">Sede</label>
+            <select id="admin-filtro-sede" class="form-select" onchange="cargarDatosAdmin()">
+              <option value="Todas">Todas las Sedes (Global)</option>
+              <option value="Usaquén">Sede Usaquén</option>
+              <option value="Chapinero">Sede Chapinero</option>
+            </select>
+          </div>
+          <div class="col-6 col-sm-6 col-lg-2">
+            <label class="form-label small fw-bold mb-1">Fecha Inicio</label>
+            <input type="date" id="admin-fecha-inicio" class="form-control" onchange="aplicarFiltrosAdmin()">
+          </div>
+          <div class="col-6 col-sm-6 col-lg-2">
+            <label class="form-label small fw-bold mb-1">Fecha Fin</label>
+            <input type="date" id="admin-fecha-fin" class="form-control" onchange="aplicarFiltrosAdmin()">
+          </div>
+          <div class="col-6 col-sm-6 col-lg-2">
+            <label class="form-label small fw-bold mb-1">Estado</label>
+            <select id="admin-filtro-estado" class="form-select" onchange="aplicarFiltrosAdmin()">
+              <option value="Todos">Todos</option>
+              <option value="Editado">Solo Editados</option>
+              <option value="Activo">Sin editar</option>
+            </select>
+          </div>
+          <div class="col-6 col-sm-6 col-lg-3 d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2">
+            <div class="text-center text-sm-start">
+              <span class="text-muted small fw-bold text-uppercase d-block" style="font-size: 0.7rem;">Total Filtrado</span>
+              <span class="fs-4 fw-bold text-danger" id="admin-total">0</span>
+            </div>
+            <button class="btn btn-ajisen-dark px-3" onclick="descargarCSV()">
+              ⬇ CSV
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gráfica de Barras por Fecha -->
+      <div class="card card-ajisen p-3 p-md-4 mb-3 mb-md-4">
+        <h6 class="fw-bold mb-3">Visitantes por Fecha</h6>
+        <div style="position: relative; height: 270px; width: 100%;">
+          <canvas id="graficaBarras"></canvas>
+        </div>
+      </div>
+
+      <!-- Tabla detallada con auditoría de edición -->
+      <div class="card card-ajisen p-3 p-md-4">
+        <h6 class="fw-bold mb-3">Historial Detallado y Validación de Ediciones</h6>
+        <div class="table-responsive" style="max-height: 360px;">
+          <table class="table table-sm table-hover table-ajisen mb-0">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Fecha</th>
+                <th>Hora</th>
+                <th>Sede</th>
+                <th>Comensales</th>
+                <th>Registrado Por</th>
+                <th>Auditoría Edición</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-admin"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MODAL PARA CORREGIR REGISTRO (OPERADOR) -->
+  <div class="modal fade" id="modalEditar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold">Corregir Registro</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="edit-id">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Número de Comensales</label>
+            <input type="number" id="edit-comensales" class="form-control form-control-lg text-center fw-bold" min="1">
+          </div>
+          <div id="edit-sede-wrapper" class="mb-3 hidden">
+            <label class="form-label fw-semibold">Sede</label>
+            <select id="edit-sede" class="form-select">
+              <option value="Usaquén">Usaquén</option>
+              <option value="Chapinero">Chapinero</option>
+            </select>
+          </div>
+          <small class="text-muted">Quedará registrado en auditoría que el registro fue editado, por quién y cuándo.</small>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" id="btn-confirmar-edicion" class="btn btn-ajisen" onclick="confirmarEdicion()">Guardar Corrección</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // URL DE TU APP WEB DE GOOGLE APPS SCRIPT
+  const API_URL = "https://script.google.com/macros/s/AKfycbx83P5XjtJhSNrAuUgOwimrnvvP_BTKhAyt4XkSMqjzfOB_Qu-dJrd-crUa9Iw1nUfHgA/exec";
+
+  let sesionActual = null;
+  let datosBaseAdmin = [];
+  let datosFiltradosAdmin = [];
+  let registrosOperadorTodos = [];
+  let chartAdminInstance = null;
+  let chartOperadorInstance = null;
+  let modalEditarInstance = null;
+
+  function obtenerFechaHoyBogota() {
+    const partes = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Bogota',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(new Date());
+
+    const y = partes.find(p => p.type === 'year').value;
+    const m = partes.find(p => p.type === 'month').value;
+    const d = partes.find(p => p.type === 'day').value;
+    return `${y}-${m}-${d}`;
+  }
+
+  async function llamarApi(payload) {
+    const resp = await fetch(API_URL, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    const text = await resp.text();
+    try {
+      return JSON.parse(text);
+    } catch (e) {
+      throw new Error("Respuesta no válida del servidor. Verifica que la implementación tenga acceso 'Cualquier persona'.");
+    }
+  }
+
+  function aplicarLogo(logoSrc) {
+    if (!logoSrc) return;
+    ['img-logo-login', 'img-logo-nav'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.src = logoSrc;
+        el.classList.remove('hidden');
+      }
+    });
+  }
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    modalEditarInstance = new bootstrap.Modal(document.getElementById('modalEditar'));
+    try {
+      const res = await llamarApi({ action: 'assets' });
+      if (res && res.exito && res.assets && res.assets.logo) {
+        aplicarLogo(res.assets.logo);
+      }
+    } catch (e) {
+      // No bloquea el login
+    }
+  });
+
+  async function iniciarSesion() {
+    const user = document.getElementById('login-user').value.trim();
+    const pass = document.getElementById('login-pass').value.trim();
+    const btn = document.getElementById('btn-login');
+    const errorDiv = document.getElementById('login-error');
+
+    if (!user || !pass) {
+      errorDiv.innerText = 'Por favor ingresa usuario y contraseña.';
+      errorDiv.classList.remove('hidden');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerText = 'Verificando...';
+    errorDiv.classList.add('hidden');
+
+    try {
+      const res = await llamarApi({ action: 'login', usuario: user, password: pass });
+      btn.disabled = false;
+      btn.innerText = 'Ingresar';
+
+      if (res && res.exito) {
+        sesionActual = res;
+        mostrarInterfaz();
+      } else {
+        errorDiv.innerText = (res && res.mensaje) ? res.mensaje : 'Usuario o contraseña incorrectos.';
+        errorDiv.classList.remove('hidden');
+      }
+    } catch (err) {
+      btn.disabled = false;
+      btn.innerText = 'Ingresar';
+      errorDiv.innerText = err.message || 'Error al conectar con Google Sheets.';
+      errorDiv.classList.remove('hidden');
+    }
+  }
+
+  function mostrarInterfaz() {
+    document.getElementById('vista-login').classList.add('hidden');
+    document.getElementById('navbar-sesion').classList.remove('hidden');
+    document.getElementById('titulo-bienvenida').innerText = `Hola, ${sesionActual.usuario}`;
+    document.getElementById('subtitulo-sede').innerText = `Sede: ${sesionActual.sede} | Perfil: ${sesionActual.rol}`;
+
+    if (sesionActual.rol === 'Admin') {
+      document.getElementById('vista-admin').classList.remove('hidden');
+      const hoy = obtenerFechaHoyBogota();
+      if (!document.getElementById('admin-fecha-inicio').value) {
+        document.getElementById('admin-fecha-inicio').value = hoy;
+      }
+      if (!document.getElementById('admin-fecha-fin').value) {
+        document.getElementById('admin-fecha-fin').value = hoy;
+      }
+      cargarDatosAdmin();
+    } else {
+      document.getElementById('vista-operador').classList.remove('hidden');
+      if (sesionActual.sede === 'Todas') {
+        document.getElementById('selector-sede-operador').classList.remove('hidden');
+      }
+      document.getElementById('op-sede-historial-label').innerText = sesionActual.sede;
+      const hoy = obtenerFechaHoyBogota();
+      document.getElementById('op-fecha-inicio').value = hoy;
+      document.getElementById('op-fecha-fin').value = hoy;
+      cambiarTabOperador('hoy');
+      cargarDatosOperador();
+    }
+  }
+
+  function cerrarSesion() {
+    sesionActual = null;
+    document.getElementById('vista-login').classList.remove('hidden');
+    document.getElementById('navbar-sesion').classList.add('hidden');
+    document.getElementById('vista-operador').classList.add('hidden');
+    document.getElementById('vista-admin').classList.add('hidden');
+    document.getElementById('login-pass').value = '';
+  }
+
+  // OPERADOR
+  function cambiarTabOperador(tab) {
+    const panelHoy = document.getElementById('op-panel-hoy');
+    const panelHist = document.getElementById('op-panel-historial');
+    const btnHoy = document.getElementById('tab-op-hoy-btn');
+    const btnHist = document.getElementById('tab-op-historial-btn');
+
+    if (tab === 'hoy') {
+      panelHoy.classList.remove('hidden');
+      panelHist.classList.add('hidden');
+      btnHoy.classList.add('active');
+      btnHist.classList.remove('active');
+    } else {
+      panelHoy.classList.add('hidden');
+      panelHist.classList.remove('hidden');
+      btnHoy.classList.remove('active');
+      btnHist.classList.add('active');
+      renderizarHistorialOperador();
+    }
+  }
+
+  async function cargarDatosOperador() {
+    try {
+      const res = await llamarApi({ action: 'dashboard', sede: sesionActual.sede });
+      if (res && res.exito && res.data) {
+        actualizarVistaOperador(res.data);
+      }
+    } catch (err) {
+      alert('Error al cargar datos: ' + err.message);
+    }
+  }
+
+  async function guardarVisitantes() {
+    const comensales = Number(document.getElementById('input-comensales').value);
+    if (!comensales || comensales < 1) return alert('Ingresa al menos 1 comensal');
+
+    const sedeRegistro = sesionActual.sede === 'Todas'
+      ? document.getElementById('select-sede-op').value
+      : sesionActual.sede;
+
+    const btn = document.getElementById('btn-guardar');
+    btn.disabled = true;
+    btn.innerText = 'Guardando...';
+
+    try {
+      const res = await llamarApi({
+        action: 'registrar',
+        sede: sedeRegistro,
+        comensales: comensales,
+        usuario: sesionActual.usuario
+      });
+      btn.disabled = false;
+      btn.innerText = '+ Registrar Ingreso';
+      document.getElementById('input-comensales').value = 1;
+      if (res && res.exito && res.data) {
+        actualizarVistaOperador(res.data);
+      }
+    } catch (err) {
+      btn.disabled = false;
+      btn.innerText = '+ Registrar Ingreso';
+      alert('Error al guardar: ' + err.message);
+    }
+  }
+
+  function actualizarVistaOperador(data) {
+    registrosOperadorTodos = data.registros || [];
+    const hoy = obtenerFechaHoyBogota();
+
+    document.getElementById('op-total-hoy').innerText = data.totalHoy;
+    document.getElementById('op-total-historico').innerText = data.totalHistorico;
+    document.getElementById('op-fecha-hoy-label').innerText = hoy;
+
+    // Solo registros del día actual (hoy) y sin columna de Sede
+    const registrosHoy = registrosOperadorTodos.filter(r => r.fecha === hoy);
+    const tbodyHoy = document.getElementById('tabla-operador-hoy');
+
+    if (!registrosHoy.length) {
+      tbodyHoy.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-3">Sin registros hoy</td></tr>`;
+    } else {
+      tbodyHoy.innerHTML = registrosHoy.map(r => {
+        const badgeEstado = r.estado === 'Editado'
+          ? `<span class="badge-editado">Editado</span>`
+          : `<span class="badge-activo">Activo</span>`;
+
+        return `<tr>
+          <td>${r.hora}</td>
+          <td class="fw-bold fs-6">${r.comensales}</td>
+          <td>${badgeEstado}</td>
+          <td class="text-end">
+            <button class="btn btn-outline-dark btn-sm btn-accion-mobile me-1" onclick="abrirModalEditar('${r.id}')">Corregir</button>
+            <button class="btn btn-outline-danger btn-sm btn-accion-mobile" onclick="eliminarRegistroOperador('${r.id}')">Eliminar</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    if (!document.getElementById('op-panel-historial').classList.contains('hidden')) {
+      renderizarHistorialOperador();
+    }
+  }
+
+  function renderizarHistorialOperador() {
+    const inicio = document.getElementById('op-fecha-inicio').value;
+    const fin = document.getElementById('op-fecha-fin').value;
+
+    const filtrados = registrosOperadorTodos.filter(r => {
+      if (inicio && r.fecha < inicio) return false;
+      if (fin && r.fecha > fin) return false;
+      return true;
+    });
+
+    const totalRango = filtrados.reduce((acc, r) => acc + (Number(r.comensales) || 0), 0);
+    document.getElementById('op-rango-total').innerText = totalRango;
+
+    const tbodyHist = document.getElementById('tabla-operador-historial');
+    if (!filtrados.length) {
+      tbodyHist.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-3">Sin registros en el rango seleccionado</td></tr>`;
+    } else {
+      tbodyHist.innerHTML = filtrados.map(r => {
+        const badgeEstado = r.estado === 'Editado'
+          ? `<span class="badge-editado">Editado</span>`
+          : `<span class="badge-activo">Activo</span>`;
+        return `<tr>
+          <td>${r.fecha}</td>
+          <td>${r.hora}</td>
+          <td class="fw-bold">${r.comensales}</td>
+          <td>${badgeEstado}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    const agrupado = {};
+    filtrados.forEach(r => {
+      agrupado[r.fecha] = (agrupado[r.fecha] || 0) + (Number(r.comensales) || 0);
+    });
+    const fechas = Object.keys(agrupado).sort();
+    const valores = fechas.map(f => agrupado[f]);
+
+    const ctx = document.getElementById('graficaOperador').getContext('2d');
+    if (chartOperadorInstance) chartOperadorInstance.destroy();
+
+    chartOperadorInstance = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: fechas,
+        datasets: [{
+          label: `Visitantes (${sesionActual.sede})`,
+          data: valores,
+          backgroundColor: 'rgba(200, 16, 46, 0.85)',
+          borderColor: '#9B0B22',
+          borderWidth: 1,
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
+    });
+  }
+
+  function abrirModalEditar(id) {
+    const reg = registrosOperadorTodos.find(item => String(item.id) === String(id));
+    if (!reg) return;
+
+    document.getElementById('edit-id').value = reg.id;
+    document.getElementById('edit-comensales').value = reg.comensales;
+
+    const sedeWrapper = document.getElementById('edit-sede-wrapper');
+    const sedeSelect = document.getElementById('edit-sede');
+    if (sesionActual.sede === 'Todas') {
+      sedeWrapper.classList.remove('hidden');
+      sedeSelect.value = reg.sede;
+    } else {
+      sedeWrapper.classList.add('hidden');
+      sedeSelect.value = reg.sede;
+    }
+
+    modalEditarInstance.show();
+  }
+
+  async function confirmarEdicion() {
+    const id = document.getElementById('edit-id').value;
+    const comensales = Number(document.getElementById('edit-comensales').value);
+    const sede = sesionActual.sede === 'Todas'
+      ? document.getElementById('edit-sede').value
+      : sesionActual.sede;
+
+    if (!comensales || comensales < 1) {
+      return alert('Ingresa un número válido de comensales (mínimo 1).');
+    }
+
+    const btn = document.getElementById('btn-confirmar-edicion');
+    btn.disabled = true;
+    btn.innerText = 'Guardando...';
+
+    try {
+      const res = await llamarApi({
+        action: 'editar',
+        id: id,
+        sede: sede,
+        comensales: comensales,
+        usuario: sesionActual.usuario,
+        sedeFiltro: sesionActual.sede
+      });
+      btn.disabled = false;
+      btn.innerText = 'Guardar Corrección';
+      modalEditarInstance.hide();
+
+      if (res && res.exito && res.data) {
+        actualizarVistaOperador(res.data);
+      }
+    } catch (err) {
+      btn.disabled = false;
+      btn.innerText = 'Guardar Corrección';
+      alert('Error al corregir el registro: ' + err.message);
+    }
+  }
+
+  async function eliminarRegistroOperador(id) {
+    if (!confirm('¿Seguro que deseas eliminar este registro?')) return;
+
+    try {
+      const res = await llamarApi({
+        action: 'eliminar',
+        id: id,
+        sedeFiltro: sesionActual.sede
+      });
+      if (res && res.exito && res.data) {
+        actualizarVistaOperador(res.data);
+      }
+    } catch (err) {
+      alert('Error al eliminar el registro: ' + err.message);
+    }
+  }
+
+  // ADMIN
+  async function cargarDatosAdmin() {
+    const sedeFiltro = document.getElementById('admin-filtro-sede').value;
+    try {
+      const res = await llamarApi({ action: 'dashboard', sede: sedeFiltro });
+      if (res && res.exito && res.data) {
+        datosBaseAdmin = res.data.registros || [];
+        aplicarFiltrosAdmin();
+      }
+    } catch (err) {
+      alert('Error al cargar reportes: ' + err.message);
+    }
+  }
+
+  function aplicarFiltrosAdmin() {
+    const inicio = document.getElementById('admin-fecha-inicio').value;
+    const fin = document.getElementById('admin-fecha-fin').value;
+    const estadoFiltro = document.getElementById('admin-filtro-estado').value;
+    const sedeFiltro = document.getElementById('admin-filtro-sede').value;
+
+    datosFiltradosAdmin = datosBaseAdmin.filter(r => {
+      if (inicio && r.fecha < inicio) return false;
+      if (fin && r.fecha > fin) return false;
+      if (estadoFiltro !== 'Todos' && r.estado !== estadoFiltro) return false;
+      return true;
+    });
+
+    const total = datosFiltradosAdmin.reduce((acc, r) => acc + (Number(r.comensales) || 0), 0);
+    document.getElementById('admin-total').innerText = total;
+
+    const tbody = document.getElementById('tabla-admin');
+    if (!datosFiltradosAdmin.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-3">Sin registros para los filtros seleccionados</td></tr>`;
+    } else {
+      tbody.innerHTML = datosFiltradosAdmin.map(r => {
+        const auditoriaHtml = r.estado === 'Editado'
+          ? `<span class="badge-editado">Editado</span>
+             <div class="small text-muted mt-1">Por: <strong>${r.editadoPor || '-'}</strong>${r.fechaEdicion ? ' · ' + r.fechaEdicion : ''}</div>`
+          : `<span class="badge-activo">Sin editar</span>`;
+
+        return `<tr>
+          <td class="text-muted small">${r.id}</td>
+          <td>${r.fecha}</td>
+          <td>${r.hora}</td>
+          <td><span class="badge-sede">${r.sede}</span></td>
+          <td class="fw-bold">${r.comensales}</td>
+          <td>${r.usuario}</td>
+          <td>${auditoriaHtml}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    const agrupado = {};
+    datosFiltradosAdmin.forEach(r => {
+      agrupado[r.fecha] = (agrupado[r.fecha] || 0) + (Number(r.comensales) || 0);
+    });
+    const fechas = Object.keys(agrupado).sort();
+    const valores = fechas.map(f => agrupado[f]);
+
+    renderizarGraficaAdmin(fechas, valores, sedeFiltro);
+  }
+
+  function renderizarGraficaAdmin(fechas, valores, sede) {
+    const ctx = document.getElementById('graficaBarras').getContext('2d');
+    if (chartAdminInstance) chartAdminInstance.destroy();
+
+    chartAdminInstance = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: fechas,
+        datasets: [{
+          label: `Visitantes (${sede})`,
+          data: valores,
+          backgroundColor: 'rgba(200, 16, 46, 0.85)',
+          borderColor: '#9B0B22',
+          borderWidth: 1,
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
+    });
+  }
+
+  function descargarCSV() {
+    if (!datosFiltradosAdmin.length) return alert('No hay datos para descargar');
+    const sede = document.getElementById('admin-filtro-sede').value;
+    let csv = 'ID,Fecha,Hora,Sede,Comensales,Registrado_Por,Estado,Editado_Por,Fecha_Edicion\n';
+
+    datosFiltradosAdmin.forEach(r => {
+      csv += `${r.id},${r.fecha},${r.hora},${r.sede},${r.comensales},${r.usuario},${r.estado || 'Activo'},${r.editadoPor || ''},${r.fechaEdicion || ''}\n`;
+    });
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `Reporte_Visitantes_Ajisen_${sede}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+</script>
+</body>
+</html>
