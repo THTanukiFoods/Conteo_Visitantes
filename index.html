@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Control de Visitantes - Ajisen</title>
+  <link id="favicon-ajisen" rel="icon" type="image/png" href="">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -492,6 +493,10 @@
 
   function aplicarLogo(logoSrc) {
     if (!logoSrc) return;
+    const favicon = document.getElementById('favicon-ajisen');
+    if (favicon) {
+      favicon.href = logoSrc;
+    }
     ['img-logo-login', 'img-logo-nav'].forEach(id => {
       const el = document.getElementById(id);
       if (el) {
@@ -660,7 +665,6 @@
     document.getElementById('op-total-historico').innerText = data.totalHistorico;
     document.getElementById('op-fecha-hoy-label').innerText = hoy;
 
-    // Solo registros del día actual (hoy) y sin columna de Sede
     const registrosHoy = registrosOperadorTodos.filter(r => r.fecha === hoy);
     const tbodyHoy = document.getElementById('tabla-operador-hoy');
 
