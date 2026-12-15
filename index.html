@@ -150,6 +150,16 @@
       font-size: 0.75rem;
     }
 
+    .badge-pendiente {
+      background-color: #f8d7da;
+      color: #842029;
+      border: 1px solid #f5c2c7;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+    }
+
     .badge-activo {
       background-color: #e9ecef;
       color: #495057;
@@ -288,7 +298,7 @@
                       <th>Hora</th>
                       <th>Comensales</th>
                       <th>Estado</th>
-                      <th class="text-end">Acciones</th>
+                      <th class="text-end">Acción</th>
                     </tr>
                   </thead>
                   <tbody id="tabla-operador-hoy"></tbody>
@@ -370,8 +380,9 @@
             <label class="form-label small fw-bold mb-1">Estado</label>
             <select id="admin-filtro-estado" class="form-select" onchange="aplicarFiltrosAdmin()">
               <option value="Todos">Todos</option>
-              <option value="Editado">Solo Editados</option>
-              <option value="Activo">Sin editar</option>
+              <option value="Pendiente Eliminación">Pendiente Eliminación</option>
+              <option value="Editado">Editados</option>
+              <option value="Activo">Activos</option>
             </select>
           </div>
           <div class="col-6 col-sm-6 col-lg-3 d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2">
@@ -394,7 +405,7 @@
         </div>
       </div>
 
-      <!-- Tabla detallada con auditoría de edición -->
+      <!-- Tabla detallada con auditoría de edición y eliminación comentada -->
       <div class="card card-ajisen p-3 p-md-4">
         <h6 class="fw-bold mb-3">Historial Detallado y Validación de Ediciones</h6>
         <div class="table-responsive" style="max-height: 360px;">
@@ -407,7 +418,8 @@
                 <th>Sede</th>
                 <th>Comensales</th>
                 <th>Registrado Por</th>
-                <th>Auditoría Edición</th>
+                <th>Auditoría</th>
+                <th class="text-end">Gestión</th>
               </tr>
             </thead>
             <tbody id="tabla-admin"></tbody>
@@ -430,7 +442,7 @@
           <input type="hidden" id="edit-id">
           <div class="mb-3">
             <label class="form-label fw-semibold">Número de Comensales</label>
-            <input type="number" id="edit-comensales" class="form-control form-control-lg text-center fw-bold" min="1">
+            <input type="number" id="edit-comensales" class="form-control form-control-lg text-center fw-bold" min="0" oninput="toggleCampoComentarioCero()">
           </div>
           <div id="edit-sede-wrapper" class="mb-3 hidden">
             <label class="form-label fw-semibold">Sede</label>
@@ -439,7 +451,11 @@
               <option value="Chapinero">Chapinero</option>
             </select>
           </div>
-          <small class="text-muted">Quedará registrado en auditoría que el registro fue editado, por quién y cuándo.</small>
+          <div id="edit-motivo-wrapper" class="mb-2 hidden">
+            <label class="form-label fw-semibold text-danger">Comentario obligatorio (motivo de dejar en 0)</label>
+            <textarea id="edit-motivo" class="form-control" rows="2" placeholder="Ej. Ingreso duplicado por error de digitación..."></textarea>
+          </div>
+          <small class="text-muted d-block">Si cambias el valor a 0, el registro queda marcado para revisión y eliminación del administrador.</small>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
@@ -657,6 +673,16 @@
     }
   }
 
+  function renderBadgeEstado(estado) {
+    if (estado === 'Pendiente Eliminación') {
+      return `<span class="badge-pendiente">Pendiente Eliminación</span>`;
+    }
+    if (estado === 'Editado') {
+      return `<span class="badge-editado">Editado</span>`;
+    }
+    return `<span class="badge-activo">Activo</span>`;
+  }
+
   function actualizarVistaOperador(data) {
     registrosOperadorTodos = data.registros || [];
     const hoy = obtenerFechaHoyBogota();
@@ -672,17 +698,12 @@
       tbodyHoy.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-3">Sin registros hoy</td></tr>`;
     } else {
       tbodyHoy.innerHTML = registrosHoy.map(r => {
-        const badgeEstado = r.estado === 'Editado'
-          ? `<span class="badge-editado">Editado</span>`
-          : `<span class="badge-activo">Activo</span>`;
-
         return `<tr>
           <td>${r.hora}</td>
           <td class="fw-bold fs-6">${r.comensales}</td>
-          <td>${badgeEstado}</td>
+          <td>${renderBadgeEstado(r.estado)}</td>
           <td class="text-end">
-            <button class="btn btn-outline-dark btn-sm btn-accion-mobile me-1" onclick="abrirModalEditar('${r.id}')">Corregir</button>
-            <button class="btn btn-outline-danger btn-sm btn-accion-mobile" onclick="eliminarRegistroOperador('${r.id}')">Eliminar</button>
+            <button class="btn btn-outline-dark btn-sm btn-accion-mobile" onclick="abrirModalEditar('${r.id}')">Corregir</button>
           </td>
         </tr>`;
       }).join('');
@@ -711,14 +732,11 @@
       tbodyHist.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-3">Sin registros en el rango seleccionado</td></tr>`;
     } else {
       tbodyHist.innerHTML = filtrados.map(r => {
-        const badgeEstado = r.estado === 'Editado'
-          ? `<span class="badge-editado">Editado</span>`
-          : `<span class="badge-activo">Activo</span>`;
         return `<tr>
           <td>${r.fecha}</td>
           <td>${r.hora}</td>
           <td class="fw-bold">${r.comensales}</td>
-          <td>${badgeEstado}</td>
+          <td>${renderBadgeEstado(r.estado)}</td>
         </tr>`;
       }).join('');
     }
@@ -754,12 +772,23 @@
     });
   }
 
+  function toggleCampoComentarioCero() {
+    const val = Number(document.getElementById('edit-comensales').value);
+    const motivoWrapper = document.getElementById('edit-motivo-wrapper');
+    if (val === 0) {
+      motivoWrapper.classList.remove('hidden');
+    } else {
+      motivoWrapper.classList.add('hidden');
+    }
+  }
+
   function abrirModalEditar(id) {
     const reg = registrosOperadorTodos.find(item => String(item.id) === String(id));
     if (!reg) return;
 
     document.getElementById('edit-id').value = reg.id;
     document.getElementById('edit-comensales').value = reg.comensales;
+    document.getElementById('edit-motivo').value = reg.motivoEliminacion || '';
 
     const sedeWrapper = document.getElementById('edit-sede-wrapper');
     const sedeSelect = document.getElementById('edit-sede');
@@ -771,18 +800,24 @@
       sedeSelect.value = reg.sede;
     }
 
+    toggleCampoComentarioCero();
     modalEditarInstance.show();
   }
 
   async function confirmarEdicion() {
     const id = document.getElementById('edit-id').value;
     const comensales = Number(document.getElementById('edit-comensales').value);
+    const motivo = document.getElementById('edit-motivo').value.trim();
     const sede = sesionActual.sede === 'Todas'
       ? document.getElementById('edit-sede').value
       : sesionActual.sede;
 
-    if (!comensales || comensales < 1) {
-      return alert('Ingresa un número válido de comensales (mínimo 1).');
+    if (isNaN(comensales) || comensales < 0) {
+      return alert('Ingresa una cantidad válida de comensales (0 o mayor).');
+    }
+
+    if (comensales === 0 && !motivo) {
+      return alert('Debes escribir un comentario explicando por qué dejas el registro en 0.');
     }
 
     const btn = document.getElementById('btn-confirmar-edicion');
@@ -796,6 +831,7 @@
         sede: sede,
         comensales: comensales,
         usuario: sesionActual.usuario,
+        motivoEliminacion: comensales === 0 ? motivo : '',
         sedeFiltro: sesionActual.sede
       });
       btn.disabled = false;
@@ -804,28 +840,13 @@
 
       if (res && res.exito && res.data) {
         actualizarVistaOperador(res.data);
+      } else if (res && !res.exito) {
+        alert(res.mensaje || 'No se pudo guardar la corrección.');
       }
     } catch (err) {
       btn.disabled = false;
       btn.innerText = 'Guardar Corrección';
       alert('Error al corregir el registro: ' + err.message);
-    }
-  }
-
-  async function eliminarRegistroOperador(id) {
-    if (!confirm('¿Seguro que deseas eliminar este registro?')) return;
-
-    try {
-      const res = await llamarApi({
-        action: 'eliminar',
-        id: id,
-        sedeFiltro: sesionActual.sede
-      });
-      if (res && res.exito && res.data) {
-        actualizarVistaOperador(res.data);
-      }
-    } catch (err) {
-      alert('Error al eliminar el registro: ' + err.message);
     }
   }
 
@@ -861,13 +882,24 @@
 
     const tbody = document.getElementById('tabla-admin');
     if (!datosFiltradosAdmin.length) {
-      tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-3">Sin registros para los filtros seleccionados</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-3">Sin registros para los filtros seleccionados</td></tr>`;
     } else {
       tbody.innerHTML = datosFiltradosAdmin.map(r => {
-        const auditoriaHtml = r.estado === 'Editado'
-          ? `<span class="badge-editado">Editado</span>
-             <div class="small text-muted mt-1">Por: <strong>${r.editadoPor || '-'}</strong>${r.fechaEdicion ? ' · ' + r.fechaEdicion : ''}</div>`
-          : `<span class="badge-activo">Sin editar</span>`;
+        const esEliminable = Number(r.comensales) === 0 && Boolean(r.motivoEliminacion);
+        let auditoriaHtml = `<span class="badge-activo">Sin editar</span>`;
+
+        if (r.estado === 'Pendiente Eliminación' || esEliminable) {
+          auditoriaHtml = `<span class="badge-pendiente">Pendiente Eliminación</span>
+            <div class="small text-muted mt-1">Por: <strong>${r.editadoPor || '-'}</strong>${r.fechaEdicion ? ' · ' + r.fechaEdicion : ''}</div>
+            <div class="small text-danger mt-1">Motivo: "${r.motivoEliminacion}"</div>`;
+        } else if (r.estado === 'Editado') {
+          auditoriaHtml = `<span class="badge-editado">Editado</span>
+            <div class="small text-muted mt-1">Por: <strong>${r.editadoPor || '-'}</strong>${r.fechaEdicion ? ' · ' + r.fechaEdicion : ''}</div>`;
+        }
+
+        const accionAdminHtml = esEliminable
+          ? `<button class="btn btn-outline-danger btn-sm btn-accion-mobile" onclick="eliminarRegistroComentadoAdmin('${r.id}')">Eliminar</button>`
+          : `<span class="text-muted small">—</span>`;
 
         return `<tr>
           <td class="text-muted small">${r.id}</td>
@@ -876,7 +908,8 @@
           <td><span class="badge-sede">${r.sede}</span></td>
           <td class="fw-bold">${r.comensales}</td>
           <td>${r.usuario}</td>
-          <td>${auditoriaHtml}</td>
+          <td style="white-space: normal; min-width: 220px;">${auditoriaHtml}</td>
+          <td class="text-end">${accionAdminHtml}</td>
         </tr>`;
       }).join('');
     }
@@ -889,6 +922,36 @@
     const valores = fechas.map(f => agrupado[f]);
 
     renderizarGraficaAdmin(fechas, valores, sedeFiltro);
+  }
+
+  async function eliminarRegistroComentadoAdmin(id) {
+    const reg = datosBaseAdmin.find(item => String(item.id) === String(id));
+    if (!reg || Number(reg.comensales) !== 0 || !reg.motivoEliminacion) {
+      return alert('Solo se pueden eliminar registros comentados en 0.');
+    }
+
+    const confirmar = confirm(
+      `¿Eliminar definitivamente el registro ${reg.id} (${reg.fecha} - ${reg.sede})?\nComentario del operador: "${reg.motivoEliminacion}"`
+    );
+    if (!confirmar) return;
+
+    const sedeFiltro = document.getElementById('admin-filtro-sede').value;
+    try {
+      const res = await llamarApi({
+        action: 'eliminar',
+        id: id,
+        rol: sesionActual.rol,
+        sedeFiltro: sedeFiltro
+      });
+      if (res && res.exito && res.data) {
+        datosBaseAdmin = res.data.registros || [];
+        aplicarFiltrosAdmin();
+      } else if (res && !res.exito) {
+        alert(res.mensaje || 'No se pudo eliminar el registro.');
+      }
+    } catch (err) {
+      alert('Error al eliminar registro: ' + err.message);
+    }
   }
 
   function renderizarGraficaAdmin(fechas, valores, sede) {
@@ -919,10 +982,11 @@
   function descargarCSV() {
     if (!datosFiltradosAdmin.length) return alert('No hay datos para descargar');
     const sede = document.getElementById('admin-filtro-sede').value;
-    let csv = 'ID,Fecha,Hora,Sede,Comensales,Registrado_Por,Estado,Editado_Por,Fecha_Edicion\n';
+    let csv = 'ID,Fecha,Hora,Sede,Comensales,Registrado_Por,Estado,Editado_Por,Fecha_Edicion,Motivo_Eliminacion\n';
 
     datosFiltradosAdmin.forEach(r => {
-      csv += `${r.id},${r.fecha},${r.hora},${r.sede},${r.comensales},${r.usuario},${r.estado || 'Activo'},${r.editadoPor || ''},${r.fechaEdicion || ''}\n`;
+      const motivoEscapado = `"${String(r.motivoEliminacion || '').replace(/"/g, '""')}"`;
+      csv += `${r.id},${r.fecha},${r.hora},${r.sede},${r.comensales},${r.usuario},${r.estado || 'Activo'},${r.editadoPor || ''},${r.fechaEdicion || ''},${motivoEscapado}\n`;
     });
 
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
